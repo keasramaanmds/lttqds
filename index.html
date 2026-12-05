@@ -1440,6 +1440,13 @@
     .pb-vlink:hover { text-decoration: underline; }
     .pb-media { white-space: nowrap; }
     .pb-media i { color: var(--primary-mid); margin-right: 2px; }
+    /* v28.1: Keluar selalu terlihat */
+    .sidebar-logout { position: sticky; bottom: 0; background: var(--primary-dark); z-index: 2; box-shadow: 0 -8px 8px -6px rgba(0,0,0,0.25); }
+    body.dark-mode .sidebar-logout { background: #0a192f; }
+    @media (max-width: 767px) {
+      .sidebar-pane { height: 100vh; height: 100dvh; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
+      .sidebar-logout { padding-bottom: 6px; }
+    }
   </style>
 </head>
 <body>
@@ -1566,7 +1573,7 @@
           </ul>
         </div>
         <div>
-          <div class="nav-item" style="color: #fca5a5; margin-top: 8px;" onclick="handleLogout()">
+          <div class="nav-item sidebar-logout" style="color: #fca5a5; margin-top: 8px;" onclick="handleLogout()">
             <i class="fa-solid fa-right-from-bracket"></i><span>Keluar</span>
           </div>
         </div>
