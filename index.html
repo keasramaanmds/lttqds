@@ -2066,7 +2066,6 @@
                     <th>Tanggal</th>
                     <th>Santri</th>
                     <th>Jenis</th>
-                    <th>Catatan</th>
                     <th style="text-align: center;">Status</th>
                     <th style="text-align: center;">Aksi</th>
                   </tr>
@@ -3929,10 +3928,10 @@
     // ---------- daftar ----------
     function initPembinaanView() {
       const tb = $id('tbodyPembinaan');
-      if (!pbStore.loaded && tb) tb.innerHTML = '<tr><td colspan="7" align="center" style="color:#94a3b8;"><i class="fa-solid fa-spinner fa-spin"></i> Memuat catatan pembinaan...</td></tr>';
+      if (!pbStore.loaded && tb) tb.innerHTML = '<tr><td colspan="6" align="center" style="color:#94a3b8;"><i class="fa-solid fa-spinner fa-spin"></i> Memuat catatan pembinaan...</td></tr>';
       swr('pembinaan', pbKey(), 'getPembinaanList', [currentUser],
         function(res) { pbApply(res); renderPembinaan(); },
-        function(err, had) { if (!had && tb) tb.innerHTML = '<tr><td colspan="7" align="center" style="color:#ef4444;">' + escapeHtml(pbErr(err)) + '</td></tr>'; });
+        function(err, had) { if (!had && tb) tb.innerHTML = '<tr><td colspan="6" align="center" style="color:#ef4444;">' + escapeHtml(pbErr(err)) + '</td></tr>'; });
     }
     function pbTglManual() { setActiveChip(PB_PRESET, ''); renderPembinaan(); }
     function setPbPreset(p) {
@@ -3994,7 +3993,7 @@
       $id('pbStats').innerHTML = pbStatsHTML(rows);
       if (!rows.length) {
         const ada = (pbStore.rows || []).length > 0;
-        tb.innerHTML = '<tr><td colspan="7" align="center" style="color:#94a3b8; padding:22px;">' + (ada ? 'Tidak ada catatan pada filter ini.' : 'Belum ada catatan pembinaan. Klik <b>Tambah Catatan</b> untuk mencatat.') + '</td></tr>';
+        tb.innerHTML = '<tr><td colspan="6" align="center" style="color:#94a3b8; padding:22px;">' + (ada ? 'Tidak ada catatan pada filter ini.' : 'Belum ada catatan pembinaan. Klik <b>Tambah Catatan</b> untuk mencatat.') + '</td></tr>';
         return;
       }
       let h = '';
@@ -4006,10 +4005,9 @@
         h += '<tr>' +
           '<td style="text-align:center;">' + (i + 1) + '</td>' +
           '<td style="white-space:nowrap;">' + fmtTglPendek(r.tgl) + '</td>' +
-          '<td style="min-width:112px;">' + (multi ? '<span class="pb-count-chip"><i class="fa-solid fa-users"></i> ' + g.rows.length + ' santri</span><span class="uj-sub">' + escapeHtml(pbNamaRingkas(g.rows)) + '</span>'
+          '<td style="min-width:112px;">' + (multi ? '<span class="pb-count-chip"><i class="fa-solid fa-users"></i> ' + g.rows.length + ' santri</span>'
             : '<b>' + escapeHtml(r.santri) + '</b>' + (kls ? '<span class="uj-sub">' + kls + '</span>' : '')) + '</td>' +
           '<td><span class="pb-jenis">' + escapeHtml(r.jenis) + '</span>' + pbMediaTag(r) + '</td>' +
-          '<td class="pb-cat">' + escapeHtml(pbPotong(r.catatan, 140)) + (r.tindak ? '<span class="uj-sub"><b>Tindak lanjut:</b> ' + escapeHtml(pbPotong(r.tindak, 90)) + '</span>' : '') + '</td>' +
           '<td style="text-align:center; white-space:nowrap;">' + (multi ? pbStatusRingkas(g.rows) : pbStatusSelect(r)) + (late ? '<span class="pb-late">Terlambat' + (multi ? ' ' + late : '') + '</span>' : '') + (batas ? '<span class="uj-sub">Batas ' + fmtTglPendek(batas) + '</span>' : '') + '</td>' +
           '<td style="text-align:center; white-space:nowrap;">' +
             '<button class="btn-action btn-view" title="Lihat rincian sesi" onclick="detailPembinaan(\'' + eid + '\')"><i class="fa-solid fa-eye"></i></button>' +
