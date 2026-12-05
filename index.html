@@ -1393,6 +1393,12 @@
     .rp-boxtext { border: 1px solid #444; padding: 6px 8px; min-height: 52px; font-size: 11.5px; line-height: 1.55; white-space: pre-wrap; margin-bottom: 8px; }
     #trackerPembinaan { margin-top: 14px; }
     @media (max-width: 640px) { .pb-cat { max-width: 220px; } }
+    /* v26.1: tampilan per sesi */
+    .pb-count-chip { display: inline-block; font-weight: 700; font-size: 12px; padding: 3px 10px; border-radius: 999px; background: rgba(13,148,136,0.14); color: #0f766e; }
+    body.dark-mode .pb-count-chip { background: rgba(45,212,191,0.18); color: #5eead4; }
+    .pb-mem { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .pb-mem td { padding: 5px 4px; border-bottom: 1px solid rgba(148,163,184,0.25); vertical-align: middle; }
+    .pb-mem tr:last-child td { border-bottom: none; }
     /* ===== v25: tombol aksi berwarna, urut tabel, label peran ===== */
     .btn-action { background: #0d9488; box-shadow: 0 1px 2px rgba(15,23,42,0.18); }
     .btn-action:hover:not(:disabled) { opacity: 1; filter: brightness(1.12); transform: translateY(-1px); }
@@ -3896,6 +3902,23 @@
       swrCache[pbKey()] = res;
     }
     function pbFind(id) { return (pbStore.rows || []).find(function(r) { return r.id === id; }) || null; }
+    // ---- v26.1: tampilan per SESI pembinaan (satu sesi bisa membina banyak santri; di sheet tetap satu baris per santri)
+    function pbMembers(r) { if (!r) return []; if (!r.grup) return [r]; return (pbStore.rows || []).filter(function(x) { return x.grup === r.grup; }); }
+    function pbGroups(rows) {
+      const map = {}, out = [];
+      rows.forEach(function(r) { const k = r.grup || ('#' + r.id); if (!map[k]) { map[k] = { key: k, rows: [] }; out.push(map[k]); } map[k].rows.push(r); });
+      return out;
+    }
+    function pbNamaSort(rows) { return rows.slice().sort(function(a, b) { return String(a.santri).localeCompare(String(b.santri), 'id', { sensitivity: 'base' }); }); }
+    function pbNamaRingkas(rows) {
+      const n = pbNamaSort(rows).map(function(r) { return r.santri; });
+      return n.length <= 4 ? n.join(', ') : n.slice(0, 4).join(', ') + ' +' + (n.length - 4) + ' lainnya';
+    }
+    function pbStatusRingkas(rows) {
+      const c = {}, urut = [];
+      rows.forEach(function(r) { if (!c[r.status]) { c[r.status] = 0; urut.push(r.status); } c[r.status]++; });
+      return urut.map(function(s) { return '<span class="pb-badge ' + pbStatusCls(s) + '">' + c[s] + ' ' + escapeHtml(s) + '</span>'; }).join(' ');
+    }
     function pbPotong(t, n) { t = String(t || ''); return t.length > n ? t.slice(0, n).replace(/\s+\S*$/, '') + '…' : t; }
     function pbStatusCls(s) { return String(s || '').toLowerCase(); }
     function pbBadge(r) {
@@ -3953,7 +3976,7 @@
       const c = function(s) { return rows.filter(function(r) { return r.status === s; }).length; };
       const uniq = {};
       rows.forEach(function(r) { uniq[String(r.santri).toLowerCase()] = true; });
-      return statBoxItem('Total Catatan', rows.length, '') + statBoxItem('Santri Dibina', Object.keys(uniq).length, '') +
+      return statBoxItem('Total Sesi', pbGroups(rows).length, '') + statBoxItem('Santri Dibina', Object.keys(uniq).length, '') +
         statBoxItem('Terbuka', c('Terbuka'), 'alfa') + statBoxItem('Dipantau', c('Dipantau'), '') + statBoxItem('Selesai', c('Selesai'), 'hadir') +
         statBoxItem('Terlambat', rows.filter(function(r) { return r.terlambat; }).length, 'alfa');
     }
@@ -3975,26 +3998,30 @@
         return;
       }
       let h = '';
-      rows.forEach(function(r, i) {
-        const kls = pbKelasTxt(r.kelas);
+      pbGroups(rows).forEach(function(g, i) {
+        const r = g.rows[0], multi = g.rows.length > 1, eid = escapeHtml(r.id);
+        const kls = multi ? '' : pbKelasTxt(r.kelas);
+        const late = g.rows.filter(function(x) { return x.terlambat; }).length;
+        const batas = g.rows.map(function(x) { return x.batas; }).filter(Boolean).sort()[0] || '';
         h += '<tr>' +
           '<td style="text-align:center;">' + (i + 1) + '</td>' +
           '<td style="white-space:nowrap;">' + fmtTglPendek(r.tgl) + '</td>' +
-          '<td style="min-width:112px;"><b>' + escapeHtml(r.santri) + '</b>' + (kls ? '<span class="uj-sub">' + kls + '</span>' : '') + '</td>' +
+          '<td style="min-width:112px;">' + (multi ? '<span class="pb-count-chip"><i class="fa-solid fa-users"></i> ' + g.rows.length + ' santri</span><span class="uj-sub">' + escapeHtml(pbNamaRingkas(g.rows)) + '</span>'
+            : '<b>' + escapeHtml(r.santri) + '</b>' + (kls ? '<span class="uj-sub">' + kls + '</span>' : '')) + '</td>' +
           '<td><span class="pb-jenis">' + escapeHtml(r.jenis) + '</span>' + pbMediaTag(r) + '</td>' +
           '<td class="pb-cat">' + escapeHtml(pbPotong(r.catatan, 140)) + (r.tindak ? '<span class="uj-sub"><b>Tindak lanjut:</b> ' + escapeHtml(pbPotong(r.tindak, 90)) + '</span>' : '') + '</td>' +
-          '<td style="text-align:center; white-space:nowrap;">' + pbStatusSelect(r) + (r.terlambat ? '<span class="pb-late">Terlambat</span>' : '') + (r.batas ? '<span class="uj-sub">Batas ' + fmtTglPendek(r.batas) + '</span>' : '') + '</td>' +
+          '<td style="text-align:center; white-space:nowrap;">' + (multi ? pbStatusRingkas(g.rows) : pbStatusSelect(r)) + (late ? '<span class="pb-late">Terlambat' + (multi ? ' ' + late : '') + '</span>' : '') + (batas ? '<span class="uj-sub">Batas ' + fmtTglPendek(batas) + '</span>' : '') + '</td>' +
           '<td style="text-align:center; white-space:nowrap;">' +
-            '<button class="btn-action btn-view" title="Lihat rincian" onclick="detailPembinaan(\'' + escapeHtml(r.id) + '\')"><i class="fa-solid fa-eye"></i></button>' +
-            (pbAdmin() ? ' <button class="btn-action btn-edit" title="Ubah" onclick="modalPembinaan(\'' + escapeHtml(r.id) + '\')"><i class="fa-solid fa-pen"></i></button>' +
-            ' <button class="btn-action danger" title="Hapus" onclick="hapusPembinaan(\'' + escapeHtml(r.id) + '\')"><i class="fa-solid fa-trash"></i></button>' : '') +
+            '<button class="btn-action btn-view" title="Lihat rincian sesi" onclick="detailPembinaan(\'' + eid + '\')"><i class="fa-solid fa-eye"></i></button>' +
+            (pbAdmin() ? ' <button class="btn-action btn-edit" title="Ubah sesi" onclick="modalPembinaan(\'' + eid + '\')"><i class="fa-solid fa-pen"></i></button>' +
+            ' <button class="btn-action danger" title="Hapus sesi" onclick="hapusSesiPembinaan(\'' + eid + '\')"><i class="fa-solid fa-trash"></i></button>' : '') +
           '</td></tr>';
       });
       tb.innerHTML = h;
     }
     function pbMediaTag(r) {
-      const f = (r.foto || []).length, v = (r.video || []).length, g = r.grupJumlah > 1;
-      if (!f && !v && !g) return '';
+      const f = (r.foto || []).length, v = (r.video || []).length, g = false;
+      if (!f && !v) return '';
       return '<span class="uj-sub pb-media">' + (f ? '<i class="fa-solid fa-image"></i> ' + f + ' ' : '') + (v ? '<i class="fa-solid fa-film"></i> ' + v + ' ' : '') + (g ? '<i class="fa-solid fa-users"></i> ' + r.grupJumlah : '') + '</span>';
     }
     function pbSegarkan() { renderPembinaan(); renderTrackerPembinaanRefresh(); }
@@ -4085,25 +4112,26 @@
       const kelasList = Object.keys(kelasSet).sort(function(a, b) { return a.localeCompare(b, 'id', { numeric: true }); });
       const sel = {};
       if (!e && santriAwal) sel[santriAwal] = true;
+      const anggota = e ? pbMembers(e) : [];
+      anggota.forEach(function(m) { sel[m.santri] = true; if (!master.some(function(x) { return x.nama === m.santri; })) master.push({ nama: m.santri, kelas: m.kelas, kategori: '' }); });
+      if (e) master.sort(function(a, b) { return String(a.nama).localeCompare(String(b.nama), 'id', { sensitivity: 'base' }); });
       const st = { lama: e ? (e.foto || []).slice() : [], baru: [], video: e ? (e.video || []).slice() : [] };
 
-      const santriHTML = e
-        ? '<label for="pb_santri">Santri</label><input id="pb_santri" list="pb_santri_list" class="swal2-input" autocomplete="off" placeholder="Ketik untuk mencari nama santri" value="' + escapeHtml(e.santri) + '"><datalist id="pb_santri_list">' + master.map(function(s) { return '<option value="' + escapeHtml(s.nama) + '">Kelas ' + escapeHtml(formatKelas(s.kelas)) + '</option>'; }).join('') + '</datalist><div class="uj-hint" id="pb_info"></div>' +
-          (e.grupJumlah > 1 ? '<div class="uj-hint">Catatan ini bagian dari satu pembinaan untuk ' + e.grupJumlah + ' santri. Perubahan hanya berlaku untuk santri ini.</div>' : '')
-        : '<label>Santri <span style="font-weight:400; color:#94a3b8;">(centang satu atau lebih)</span></label>' +
+      const santriHTML = ''
+        + '<label>Santri <span style="font-weight:400; color:#94a3b8;">(centang satu atau lebih' + (e ? '; santri yang tidak dicentang dikeluarkan dari sesi ini' : '') + ')</span></label>' +
           '<div class="pb-pick"><div class="uj-row2" style="margin:0 0 6px;"><input id="pb_cari" class="swal2-input" style="margin:0;" placeholder="Cari nama..." autocomplete="off"><select id="pb_fkls" class="swal2-input" style="margin:0;"><option value="Semua">Semua kelas</option>' + kelasList.map(function(k) { return '<option value="' + escapeHtml(k) + '">Kelas ' + escapeHtml(formatKelas(k)) + '</option>'; }).join('') + '</select></div>' +
           '<div class="pb-pick-btns"><button type="button" class="chip-btn" id="pb_all">Pilih semua yang tampil</button><button type="button" class="chip-btn" id="pb_none">Kosongkan</button><span id="pb_count" class="pb-count">0 santri dipilih</span></div>' +
           '<div id="pb_list" class="pb-pick-list"></div></div>';
 
       Swal.fire({
-        title: e ? 'Ubah Catatan Pembinaan' : 'Tambah Catatan Pembinaan', width: 640,
+        title: e ? 'Ubah Sesi Pembinaan' : 'Tambah Catatan Pembinaan', width: 640,
         html:
           '<div class="kal-form uj-form pb-form">' + santriHTML +
           '<div class="uj-row2"><div><label for="pb_tgl">Tanggal pembinaan</label><input id="pb_tgl" type="date" class="swal2-input" max="' + today + '" value="' + (e ? e.tgl : today) + '"></div>' +
           '<div><label for="pb_jenis">Jenis</label><select id="pb_jenis" class="swal2-input">' + opt('', '— pilih jenis —', e ? e.jenis : '') + pbJenisList().map(function(j) { return opt(j, j, e ? e.jenis : ''); }).join('') + '</select></div></div>' +
           '<label for="pb_cat">Catatan pembinaan</label><textarea id="pb_cat" class="swal2-textarea" maxlength="1000" placeholder="Apa yang diamati / dibicarakan dengan santri atau wali">' + escapeHtml(e ? e.catatan : '') + '</textarea><div class="uj-hint" id="pb_cnt1" style="text-align:right;"></div>' +
           '<label for="pb_tin">Tindak lanjut <span style="font-weight:400; color:#94a3b8;">(opsional)</span></label><textarea id="pb_tin" class="swal2-textarea" maxlength="500" placeholder="Langkah yang akan / sudah dilakukan">' + escapeHtml(e ? e.tindak : '') + '</textarea>' +
-          '<div class="uj-row2"><div><label for="pb_status">Status</label><select id="pb_status" class="swal2-input">' + pbStatusList().map(function(s) { return opt(s, s, e ? e.status : 'Terbuka'); }).join('') + '</select></div>' +
+          '<div class="uj-row2"><div>' + (e && anggota.length > 1 ? '<label>Status</label><div class="uj-hint">Status diatur per santri di rincian sesi (tombol mata).</div>' : '<label for="pb_status">Status' + (e ? '' : ' <span style="font-weight:400; color:#94a3b8;">(semua santri)</span>') + '</label><select id="pb_status" class="swal2-input">' + pbStatusList().map(function(s) { return opt(s, s, e ? e.status : 'Terbuka'); }).join('') + '</select>') + '</div>' +
           '<div><label for="pb_batas">Batas tindak lanjut <span style="font-weight:400; color:#94a3b8;">(opsional)</span></label><input id="pb_batas" type="date" class="swal2-input" value="' + escapeHtml(e ? e.batas : '') + '"></div></div>' +
           '<label>Dokumentasi foto <span style="font-weight:400; color:#94a3b8;">(opsional, maksimal ' + MAXF + ')</span></label>' +
           '<div id="pb_fotos" class="pb-thumbs"></div>' +
@@ -4118,15 +4146,7 @@
           function hitung() { $id('pb_cnt1').textContent = cat.value.length + ' / 1000'; }
           cat.addEventListener('input', hitung); hitung();
           // --- pilih santri
-          if (e) {
-            const inSan = $id('pb_santri');
-            const infoSantri = function() {
-              const nm = inSan.value.trim().toLowerCase(), m = master.find(function(s) { return s.nama.toLowerCase() === nm; }), el = $id('pb_info');
-              if (!nm) { el.innerHTML = ''; return; }
-              el.innerHTML = m ? 'Kelas ' + escapeHtml(formatKelas(m.kelas)) + (m.kategori ? ' • Kategori ' + katBadgeHTML(m.kategori) : '') : '<span style="color:#b45309;">Nama belum cocok dengan Data Santri — pilih dari daftar.</span>';
-            };
-            inSan.addEventListener('input', infoSantri); inSan.addEventListener('change', infoSantri); infoSantri();
-          } else {
+          {
             let tampil = [];
             const jml = function() { const n = Object.keys(sel).length; $id('pb_count').textContent = n + ' santri dipilih'; };
             const gambar = function() {
@@ -4197,17 +4217,8 @@
           gambarVideo();
         },
         preConfirm: function() {
-          let namaList = [];
-          if (e) {
-            const nama = $id('pb_santri').value.trim();
-            const m = master.find(function(s) { return s.nama.toLowerCase() === nama.toLowerCase(); });
-            if (!nama) { Swal.showValidationMessage('Pilih santri yang dibina.'); return false; }
-            if (!m) { Swal.showValidationMessage('Santri "' + nama + '" tidak ada di Data Santri. Pilih dari daftar.'); return false; }
-            namaList = [m.nama];
-          } else {
-            namaList = master.filter(function(s) { return sel[s.nama]; }).map(function(s) { return s.nama; });
-            if (!namaList.length) { Swal.showValidationMessage('Centang minimal satu santri.'); return false; }
-          }
+          const namaList = master.filter(function(s) { return sel[s.nama]; }).map(function(s) { return s.nama; });
+          if (!namaList.length) { Swal.showValidationMessage('Centang minimal satu santri.'); return false; }
           const tgl = $id('pb_tgl').value;
           if (!tgl) { Swal.showValidationMessage('Tanggal pembinaan wajib diisi.'); return false; }
           if (tgl > today) { Swal.showValidationMessage('Tanggal pembinaan tidak boleh di masa depan.'); return false; }
@@ -4224,7 +4235,7 @@
             if (!/^(https?:\/\/|www\.)[^\s]{4,}$/i.test(u)) { Swal.showValidationMessage('Link video ke-' + (i + 1) + ' tidak valid. Awali dengan https://'); return false; }
             video.push(u);
           }
-          return { id: e ? e.id : '', santriList: namaList, tgl: tgl, jenis: jenis, catatan: catatan, tindak: $id('pb_tin').value.trim(), status: $id('pb_status').value, batas: batas, video: video, fotoLama: st.lama.slice(), fotoBaru: st.baru.slice() };
+          return { id: e ? e.id : '', santriList: namaList, tgl: tgl, jenis: jenis, catatan: catatan, tindak: $id('pb_tin').value.trim(), status: $id('pb_status') ? $id('pb_status').value : undefined, batas: batas, video: video, fotoLama: st.lama.slice(), fotoBaru: st.baru.slice() };
         }
       }).then(function(r) {
         if (!r.isConfirmed || !r.value) return;
@@ -4235,7 +4246,7 @@
     /** Unggah foto baru satu per satu, lalu simpan catatan. Bila gagal, foto yang sudah terunggah dibatalkan. */
     function pbSimpan(v, isEdit) {
       const baru = v.fotoBaru || [], ids = [];
-      const item = { id: v.id, santri: v.santriList[0], santriList: isEdit ? undefined : v.santriList, tgl: v.tgl, jenis: v.jenis, catatan: v.catatan, tindak: v.tindak, status: v.status, batas: v.batas, video: v.video };
+      const item = { id: v.id, santri: v.santriList[0], santriList: v.santriList, tgl: v.tgl, jenis: v.jenis, catatan: v.catatan, tindak: v.tindak, status: v.status, batas: v.batas, video: v.video };
       const batal = function() { return ids.length ? pbCall('batalFotoPembinaan', [currentUser, ids]).catch(function() {}) : Promise.resolve(); };
       showLoading(baru.length ? 'Mengunggah foto 1/' + baru.length + '...' : 'Menyimpan catatan...');
       let p = Promise.resolve();
@@ -4250,13 +4261,28 @@
         return pbCall('savePembinaan', [currentUser, item, !!isEdit]);
       }).then(function(res) {
         hideLoading(); pbApply(res); pbSegarkan();
-        toast(res && res.dibuat > 1 ? 'Catatan tersimpan untuk ' + res.dibuat + ' santri' : 'Catatan pembinaan tersimpan', 'success');
+        toast(res && res.dibuat > 1 ? (isEdit ? 'Sesi diperbarui (' + res.dibuat + ' santri)' : 'Catatan tersimpan untuk ' + res.dibuat + ' santri') : (isEdit ? 'Catatan pembinaan diperbarui' : 'Catatan pembinaan tersimpan'), 'success');
       }, function(err) {
         return batal().then(function() { hideLoading(); Swal.fire('Gagal', pbErr(err), 'error'); });
       });
     }
 
     // ---------- hapus ----------
+    function hapusSesiPembinaan(id) {
+      const e = pbFind(id);
+      if (!e) return;
+      const ang = pbMembers(e);
+      Swal.fire({
+        title: 'Hapus sesi pembinaan?', icon: 'warning', showCancelButton: true, confirmButtonText: 'Ya, Hapus', cancelButtonText: 'Batal', confirmButtonColor: '#ef4444',
+        html: '<b>' + escapeHtml(e.jenis) + '</b> • ' + fmtTglPanjang(e.tgl) + '<br>' + ang.length + ' santri: ' + escapeHtml(pbNamaRingkas(ang)) + '<br><br><small>Seluruh catatan santri di sesi ini dihapus dari Spreadsheet dan tidak bisa dikembalikan.</small>'
+      }).then(function(r) {
+        if (!r.isConfirmed) return;
+        showLoading('Menghapus...');
+        gasCall('deleteSesiPembinaan', [currentUser, id],
+          function(res) { hideLoading(); pbApply(res); pbSegarkan(); toast('Sesi pembinaan dihapus', 'success'); },
+          function(err) { hideLoading(); Swal.fire('Gagal', pbErr(err), 'error'); });
+      });
+    }
     function hapusPembinaan(id) {
       const e = pbFind(id);
       if (!e) return;
@@ -4274,13 +4300,18 @@
 
     // ---------- rincian ----------
     function pbDetailHTML(e) {
-      const nf = (e.foto || []).length;
+      const nf = (e.foto || []).length, ang = pbNamaSort(pbMembers(e)), multi = ang.length > 1, adm = pbAdmin();
+      const memHTML = multi
+        ? '<div class="pb-box"><b>Santri yang dibina (' + ang.length + ')</b><table class="pb-mem"><tbody>' + ang.map(function(m) {
+            return '<tr><td><b>' + escapeHtml(m.santri) + '</b>' + (m.kelas !== '' ? ' <span class="uj-sub" style="display:inline;">' + pbKelasTxt(m.kelas) + '</span>' : '') + '</td>' +
+              '<td style="text-align:right; white-space:nowrap;">' + pbStatusSelect(m) + (m.terlambat ? ' <span class="pb-late">Terlambat</span>' : '') + '</td>' +
+              (adm ? '<td style="text-align:right;"><button class="btn-action danger" title="Hapus santri ini dari sesi" onclick="hapusPembinaan(\'' + escapeHtml(m.id) + '\')"><i class="fa-solid fa-trash"></i></button></td>' : '') + '</tr>';
+          }).join('') + '</tbody></table></div>' : '';
       return '<div class="uj-detail">' +
-        '<div class="uj-meta"><b>Santri</b><span>' + escapeHtml(e.santri) + (e.kelas !== '' ? ' • ' + pbKelasTxt(e.kelas) : '') + (e.grupJumlah > 1 ? ' <span class="uj-sub">satu pembinaan dengan ' + (e.grupJumlah - 1) + ' santri lain</span>' : '') + '</span>' +
+        '<div class="uj-meta">' + (multi ? '' : '<b>Santri</b><span>' + escapeHtml(e.santri) + (e.kelas !== '' ? ' • ' + pbKelasTxt(e.kelas) : '') + '</span>') +
         '<b>Tanggal</b><span>' + fmtTglPanjang(e.tgl) + '</span>' +
         '<b>Jenis</b><span><span class="pb-jenis">' + escapeHtml(e.jenis) + '</span></span>' +
-        '<b>Status</b><span>' + pbBadge(e) + '</span>' +
-        '<b>Batas</b><span>' + (e.batas ? fmtTglPanjang(e.batas) : '-') + '</span></div>' +
+        (multi ? '' : '<b>Status</b><span>' + pbBadge(e) + '</span><b>Batas</b><span>' + (e.batas ? fmtTglPanjang(e.batas) : '-') + '</span>') + '</div>' + memHTML +
         '<div class="pb-box"><b>Catatan</b><div>' + escapeHtml(e.catatan) + '</div></div>' +
         '<div class="pb-box"><b>Tindak lanjut</b><div>' + (e.tindak ? escapeHtml(e.tindak) : '<span style="color:#94a3b8;">-</span>') + '</div></div>' +
         '<div class="pb-box"><b>Foto dokumentasi' + (nf ? ' (' + nf + ')' : '') + '</b>' + (nf ? '<div class="pb-thumbs pb-thumbs-det" id="pb_det_fotos">' + e.foto.map(function(fid) { return '<div class="pb-thumb" data-fid="' + escapeHtml(fid) + '"><img data-fid="' + escapeHtml(fid) + '" alt="Foto"></div>'; }).join('') + '</div>' : '<div><span style="color:#94a3b8;">-</span></div>') + '</div>' +
@@ -4324,14 +4355,16 @@
         '</div>';
     }
     function pbLembarHTML(e) {
+      const ang = pbMembers(e);
       let h = ctkKopHTML() + '<div class="rp-title">Catatan Pembinaan Santri</div><div class="rp-sub">Dokumen internal lembaga</div>';
       h += '<table class="rp-info">' +
-        '<tr><td class="k">Nama Santri</td><td class="s">:</td><td><b>' + escapeHtml(e.santri) + '</b></td></tr>' +
-        '<tr><td class="k">Kelas</td><td class="s">:</td><td>' + (e.kelas !== '' ? escapeHtml(formatKelas(e.kelas)) : '-') + '</td></tr>' +
+        (ang.length > 1 ? '<tr><td class="k">Santri (' + ang.length + ')</td><td class="s">:</td><td><b>' + escapeHtml(pbNamaSort(ang).map(function(m) { return m.santri; }).join(', ')) + '</b></td></tr>'
+          : '<tr><td class="k">Nama Santri</td><td class="s">:</td><td><b>' + escapeHtml(e.santri) + '</b></td></tr>' +
+            '<tr><td class="k">Kelas</td><td class="s">:</td><td>' + (e.kelas !== '' ? escapeHtml(formatKelas(e.kelas)) : '-') + '</td></tr>') +
         '<tr><td class="k">Tanggal</td><td class="s">:</td><td>' + fmtTglPanjang(e.tgl) + '</td></tr>' +
         '<tr><td class="k">Jenis</td><td class="s">:</td><td>' + escapeHtml(e.jenis) + '</td></tr>' +
-        '<tr><td class="k">Status</td><td class="s">:</td><td>' + escapeHtml(e.status) + (e.terlambat ? ' (terlambat)' : '') + '</td></tr>' +
-        '<tr><td class="k">Batas Tindak Lanjut</td><td class="s">:</td><td>' + (e.batas ? fmtTglPanjang(e.batas) : '-') + '</td></tr></table>';
+        (ang.length > 1 ? '' : '<tr><td class="k">Status</td><td class="s">:</td><td>' + escapeHtml(e.status) + (e.terlambat ? ' (terlambat)' : '') + '</td></tr>' +
+        '<tr><td class="k">Batas Tindak Lanjut</td><td class="s">:</td><td>' + (e.batas ? fmtTglPanjang(e.batas) : '-') + '</td></tr>') + '</table>';
       h += '<div class="rp-cap">Catatan</div><div class="rp-boxtext">' + escapeHtml(e.catatan) + '</div>';
       h += '<div class="rp-cap">Tindak Lanjut</div><div class="rp-boxtext">' + (e.tindak ? escapeHtml(e.tindak) : '-') + '</div>';
       h += pbSignHTML();
