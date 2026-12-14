@@ -1569,9 +1569,9 @@
     body.dark-mode .aksi-btn { background: #0f172a; border-color: #334155; color: #ffffff; }
 
     /* ---------- Halaman login ---------- */
-    #loginScreen { background: linear-gradient(135deg, #071d47 0%, #0b2d6e 45%, #1e5fc8 100%); padding: 24px; }
-    .lg-card { display: flex; width: 100%; max-width: 1000px; min-height: 590px; background: #ffffff; border-radius: 22px; overflow: hidden; box-shadow: 0 26px 70px rgba(0,0,0,0.4); }
-    .lg-left { position: relative; flex: 1.15; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; padding: 40px 38px 32px; overflow: hidden; color: #ffffff; text-align: left;
+    #loginScreen { background: linear-gradient(135deg, #071d47 0%, #0b2d6e 45%, #1e5fc8 100%); padding: 2vh 1.5vw; }
+    .lg-card { display: flex; width: 100%; max-width: min(1500px, 97vw); min-height: min(880px, 94vh); background: #ffffff; border-radius: 22px; overflow: hidden; box-shadow: 0 26px 70px rgba(0,0,0,0.4); }
+    .lg-left { position: relative; flex: 1.15; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; padding: 56px clamp(32px, 5vw, 84px) clamp(32px, 5vh, 60px); overflow: hidden; color: #ffffff; text-align: left;
                background-color: #0b2d6e; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Cg fill='none' stroke='white' stroke-opacity='0.09' stroke-width='1.4'%3E%3Cpath d='M40 6 L48 24 L68 18 L58 36 L74 48 L54 52 L56 72 L40 60 L24 72 L26 52 L6 48 L22 36 L12 18 L32 24Z'/%3E%3C/g%3E%3C/svg%3E"), linear-gradient(135deg, #0b2d6e, #1e5fc8); box-shadow: inset -5px 0 0 var(--accent-gold); }
     .lg-slides { position: absolute; inset: 0; }
     .lg-slide { position: absolute; inset: 0; background-size: cover; background-position: center; opacity: 0; transition: opacity 1.1s ease; }
@@ -1579,20 +1579,20 @@
     .lg-overlay { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(7,29,71,0.22) 0%, rgba(7,29,71,0.55) 42%, rgba(7,29,71,0.93) 100%); }
     .lg-content { position: relative; z-index: 2; }
     .lg-bar { width: 48px; height: 5px; border-radius: 5px; background: var(--accent-gold); margin-bottom: 16px; }
-    .lg-head { font-size: 34px; line-height: 1.2; font-weight: 700; color: #ffffff; margin: 0; }
+    .lg-head { font-size: clamp(30px, 3.4vw, 54px); line-height: 1.2; font-weight: 700; color: #ffffff; margin: 0; }
     .lg-head span { display: block; }
     .lg-head .gold { color: var(--accent-gold); }
-    .lg-desk { font-size: 13.5px; color: #dbe7fb; margin: 14px 0 22px; max-width: 390px; line-height: 1.65; }
+    .lg-desk { font-size: clamp(13.5px, 1.1vw, 16px); color: #dbe7fb; margin: 14px 0 26px; max-width: 520px; line-height: 1.65; }
     .lg-feats { display: flex; gap: 16px; border-top: 1px solid rgba(255,255,255,0.25); padding-top: 16px; flex-wrap: wrap; }
     .lg-feat { display: flex; align-items: center; gap: 9px; font-size: 12px; font-weight: 600; color: #ffffff; }
     .lg-feat i { width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid var(--accent-gold); color: var(--accent-gold); display: flex; align-items: center; justify-content: center; font-size: 14px; flex: none; }
     .lg-dots { position: absolute; top: 18px; right: 18px; z-index: 3; display: flex; gap: 6px; }
     .lg-dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,0.45); transition: all .3s; }
     .lg-dot.on { background: var(--accent-gold); width: 22px; border-radius: 6px; }
-    .lg-right { flex: 1; display: flex; align-items: center; justify-content: center; padding: 44px 40px; background: #ffffff; }
-    .lg-form { width: 100%; max-width: 340px; text-align: center; }
-    .lg-logo { width: 78px; height: 78px; border-radius: 20px; background: #ffffff; margin: 0 auto 12px; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 22px rgba(11,45,110,0.18); border: 1px solid rgba(11,45,110,0.08); }
-    .lg-logo .lttq-logo-img { width: 52px; height: 59px; }
+    .lg-right { flex: 0.9; display: flex; align-items: center; justify-content: center; padding: 44px 40px; background: #ffffff; }
+    .lg-form { width: 100%; max-width: 400px; text-align: center; }
+    .lg-logo { width: 92px; height: 92px; border-radius: 20px; background: #ffffff; margin: 0 auto 12px; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 22px rgba(11,45,110,0.18); border: 1px solid rgba(11,45,110,0.08); }
+    .lg-logo .lttq-logo-img { width: 62px; height: 70px; }
     .lg-title { color: var(--primary-dark); font-size: 21px; font-weight: 700; margin: 0 0 2px; }
     .lg-sub { color: var(--text-muted); font-size: 12.5px; margin: 0 0 6px; }
     .lg-hello { color: var(--primary-dark); font-size: 15px; font-weight: 600; margin: 14px 0 18px; position: relative; }
@@ -1604,7 +1604,7 @@
     body.dark-mode .lg-title, body.dark-mode .lg-hello { color: #ffffff; }
     @media (max-width: 860px) {
       #loginScreen { padding: 14px; align-items: flex-start; }
-      .lg-card { flex-direction: column; min-height: 0; max-width: 460px; margin: auto; }
+      .lg-card { flex-direction: column; min-height: 0; max-width: 520px; margin: auto; }
       .lg-left { flex: none; min-height: 170px; padding: 20px 22px; box-shadow: inset 0 -5px 0 var(--accent-gold); }
       .lg-head { font-size: 21px; }
       .lg-desk, .lg-feats { display: none; }
@@ -1623,6 +1623,36 @@
     .tmp-form .form-input { padding-left: 12px; }
     .tmp-form .full { grid-column: 1 / -1; }
     @media (max-width: 640px) { .tmp-form { grid-template-columns: 1fr; } }
+
+    /* ===== v30: panel melebar ke samping, transisi halus ===== */
+    .swal2-popup:has(.pk-sec) { width: min(1280px, 96vw) !important; max-width: 96vw; }
+    .pk-form:has(.pk-sec) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 18px; align-items: start; }
+    .pk-form:has(.pk-sec) > * { grid-column: 1 / -1; }
+    .pk-form:has(.pk-sec) > .pk-sec { grid-column: auto; margin: 8px 0; }
+    .swal2-popup:has(.pb-grid), .swal2-popup:has(.uj-detail), .swal2-popup.swal-lebar { width: min(1040px, 95vw) !important; max-width: 95vw; }
+    .pb-grid { display: grid; grid-template-columns: 1fr 1.1fr 1fr; gap: 0 22px; text-align: left; align-items: start; }
+    .pb-grid > div { min-width: 0; }
+    .pb-grid .pb-pick .uj-row2 { grid-template-columns: 1fr; gap: 6px; }
+    .pb-grid .pb-pick-list { max-height: min(380px, 42vh); }
+    .kal-form[data-grid] { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 22px; text-align: left; align-items: start; }
+    .kal-form[data-grid] > .fg { min-width: 0; }
+    .kal-form[data-grid] > .fg.full { grid-column: 1 / -1; }
+    .swal2-popup:has(.uj-detail) .uj-detail { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 24px; align-items: start; }
+    .swal2-popup:has(.uj-detail) .uj-detail > .uj-meta,
+    .swal2-popup:has(.uj-detail) .uj-detail > table,
+    .swal2-popup:has(.uj-detail) .uj-detail > .uj-foot,
+    .swal2-popup:has(.uj-detail) .uj-detail > .pb-box:has(.pb-mem) { grid-column: 1 / -1; }
+    @media (max-width: 900px) {
+      .pb-grid, .kal-form[data-grid], .swal2-popup:has(.uj-detail) .uj-detail, .pk-form:has(.pk-sec) { grid-template-columns: 1fr; }
+    }
+    @keyframes viewIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes appIn { from { opacity: 0; } to { opacity: 1; } }
+    .app-view.view-enter { animation: viewIn 0.24s cubic-bezier(0.22, 0.61, 0.36, 1) backwards; }
+    #appContainer.app-enter { animation: appIn 0.35s ease backwards; }
+    .nav-item { transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease; }
+    .nav-item:active { transform: scale(0.98); }
+    .page-title .pt-main, .page-title .pt-crumb { animation: appIn 0.25s ease backwards; }
+    @media (prefers-reduced-motion: reduce) { .app-view.view-enter, #appContainer.app-enter, .page-title .pt-main, .page-title .pt-crumb { animation: none; } }
   </style>
 </head>
 <body>
@@ -3164,7 +3194,7 @@
         (e.rincian && e.rincian.paketId !== undefined ? pkRincianDetailHTML(e) : '') +
         '<div class="uj-hasil ' + ujClass(e.keputusan) + '" style="text-align:center; padding:10px; border-radius:10px; font-weight:700;">Nilai akhir ' + ujNum(e.nilai) + ' • KKM ' + ujNum(e.kkm) + ' • ' + escapeHtml(e.keputusan) + '</div>' +
         (e.catatan ? '<div style="margin-top:10px;"><b>Catatan:</b> ' + escapeHtml(e.catatan) + '</div>' : '') +
-        '<div style="margin-top:10px; font-size:11.5px; color:#94a3b8;">Dicatat ' + escapeHtml(e.dibuat || '') + (e.diubah ? ' • diubah ' + escapeHtml(e.diubah) : '') + '</div></div>';
+        '<div class="uj-foot" style="margin-top:10px; font-size:11.5px; color:#94a3b8;">Dicatat ' + escapeHtml(e.dibuat || '') + (e.diubah ? ' • diubah ' + escapeHtml(e.diubah) : '') + '</div></div>';
     }
     function detailUjian(id) {
       const e = ujFind(id);
@@ -4337,22 +4367,22 @@
           '<div id="pb_list" class="pb-pick-list"></div></div>';
 
       Swal.fire({
-        title: e ? 'Ubah Sesi Pembinaan' : 'Tambah Catatan Pembinaan', width: 640,
+        title: e ? 'Ubah Sesi Pembinaan' : 'Tambah Catatan Pembinaan', width: 1040,
         html:
-          '<div class="kal-form uj-form pb-form">' + santriHTML +
+          '<div class="kal-form uj-form pb-form"><div class="pb-grid"><div class="pb-c1">' + santriHTML + '</div><div class="pb-c2">' +
           '<div class="uj-row2"><div><label for="pb_tgl">Tanggal pembinaan</label><input id="pb_tgl" type="date" class="swal2-input" max="' + today + '" value="' + (e ? e.tgl : today) + '"></div>' +
           '<div><label for="pb_jenis">Jenis</label><select id="pb_jenis" class="swal2-input">' + opt('', '— pilih jenis —', e ? e.jenis : '') + pbJenisList().map(function(j) { return opt(j, j, e ? e.jenis : ''); }).join('') + '</select></div></div>' +
           '<label for="pb_cat">Catatan pembinaan</label><textarea id="pb_cat" class="swal2-textarea" maxlength="1000" placeholder="Apa yang diamati / dibicarakan dengan santri atau wali">' + escapeHtml(e ? e.catatan : '') + '</textarea><div class="uj-hint" id="pb_cnt1" style="text-align:right;"></div>' +
           '<label for="pb_tin">Tindak lanjut <span style="font-weight:400; color:#94a3b8;">(opsional)</span></label><textarea id="pb_tin" class="swal2-textarea" maxlength="500" placeholder="Langkah yang akan / sudah dilakukan">' + escapeHtml(e ? e.tindak : '') + '</textarea>' +
           '<div class="uj-row2"><div>' + (e && anggota.length > 1 ? '<label>Status</label><div class="uj-hint">Status diatur per santri di rincian sesi (tombol mata).</div>' : '<label for="pb_status">Status' + (e ? '' : ' <span style="font-weight:400; color:#94a3b8;">(semua santri)</span>') + '</label><select id="pb_status" class="swal2-input">' + pbStatusList().map(function(s) { return opt(s, s, e ? e.status : 'Terbuka'); }).join('') + '</select>') + '</div>' +
           '<div><label for="pb_batas">Batas tindak lanjut <span style="font-weight:400; color:#94a3b8;">(opsional)</span></label><input id="pb_batas" type="date" class="swal2-input" value="' + escapeHtml(e ? e.batas : '') + '"></div></div>' +
-          '<label>Dokumentasi foto <span style="font-weight:400; color:#94a3b8;">(opsional, maksimal ' + MAXF + ')</span></label>' +
+          '</div><div class="pb-c3"><label>Dokumentasi foto <span style="font-weight:400; color:#94a3b8;">(opsional, maksimal ' + MAXF + ')</span></label>' +
           '<div id="pb_fotos" class="pb-thumbs"></div>' +
           '<div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;"><button type="button" class="chip-btn" id="pb_btn_foto"><i class="fa-solid fa-camera"></i> Tambah foto</button><input type="file" id="pb_file" accept="image/*" multiple style="display:none;"><span class="uj-hint" id="pb_foto_msg"></span></div>' +
           '<label>Link video <span style="font-weight:400; color:#94a3b8;">(opsional, maksimal ' + MAXV + '; YouTube, Google Drive, dan sebagainya)</span></label>' +
           '<div id="pb_videos"></div><button type="button" class="chip-btn" id="pb_btn_video"><i class="fa-solid fa-plus"></i> Tambah link video</button>' +
           '<small style="display:block; margin-top:8px;"><i class="fa-solid fa-eye"></i> Catatan dan dokumentasi dapat dilihat semua akun; hanya Admin yang dapat mengubahnya. Foto disimpan pribadi di Google Drive lembaga.</small>' +
-          '</div>',
+          '</div></div></div>',
         showCancelButton: true, confirmButtonText: 'Simpan', cancelButtonText: 'Batal', focusConfirm: false,
         didOpen: function() {
           const cat = $id('pb_cat');
@@ -4529,7 +4559,7 @@
         '<div class="pb-box"><b>Tindak lanjut</b><div>' + (e.tindak ? escapeHtml(e.tindak) : '<span style="color:#94a3b8;">-</span>') + '</div></div>' +
         '<div class="pb-box"><b>Foto dokumentasi' + (nf ? ' (' + nf + ')' : '') + '</b>' + (nf ? '<div class="pb-thumbs pb-thumbs-det" id="pb_det_fotos">' + e.foto.map(function(fid) { return '<div class="pb-thumb" data-fid="' + escapeHtml(fid) + '"><img data-fid="' + escapeHtml(fid) + '" alt="Foto"></div>'; }).join('') + '</div>' : '<div><span style="color:#94a3b8;">-</span></div>') + '</div>' +
         '<div class="pb-box"><b>Link video</b><div class="pb-vlinks">' + pbVideoLinksHTML(e.video) + '</div></div>' +
-        '<div style="margin-top:10px; font-size:11.5px; color:#94a3b8;">Dicatat ' + escapeHtml(e.dibuat || '') + (e.dibuatOleh ? ' oleh ' + escapeHtml(e.dibuatOleh) : '') + (e.diubah ? ' • diubah ' + escapeHtml(e.diubah) + (e.diubahOleh ? ' oleh ' + escapeHtml(e.diubahOleh) : '') : '') + '</div></div>';
+        '<div class="uj-foot" style="margin-top:10px; font-size:11.5px; color:#94a3b8;">Dicatat ' + escapeHtml(e.dibuat || '') + (e.dibuatOleh ? ' oleh ' + escapeHtml(e.dibuatOleh) : '') + (e.diubah ? ' • diubah ' + escapeHtml(e.diubah) + (e.diubahOleh ? ' oleh ' + escapeHtml(e.diubahOleh) : '') : '') + '</div></div>';
     }
     function pbBesarkanFoto(id, fid) {
       pbFotoMuat(fid).then(function(d) {
@@ -4541,7 +4571,7 @@
       if (!e) return;
       const adm = pbAdmin();
       Swal.fire({
-        title: 'Catatan Pembinaan', html: pbDetailHTML(e), width: 560,
+        title: 'Catatan Pembinaan', html: pbDetailHTML(e), width: 1000,
         showCancelButton: true, showDenyButton: adm,
         confirmButtonText: '<i class="fa-solid fa-print"></i> Cetak', denyButtonText: 'Ubah', cancelButtonText: 'Tutup',
         didOpen: function() {
@@ -5170,6 +5200,38 @@
     }
 
     let tmpStore = { data: null, busy: false };
+
+
+    // ===== v30: panel formulir otomatis melebar ke samping (dua kolom) =====
+    function swalSusunKolom(form) {
+      if (form.getAttribute('data-grid') || form.closest('.pb-form') || form.classList.contains('pk-form')) return;
+      const kids = Array.prototype.slice.call(form.children);
+      if (kids.filter(function(k) { return k.tagName === 'LABEL'; }).length < 6) return;
+      const groups = []; let cur = null;
+      kids.forEach(function(k) {
+        if (k.tagName === 'LABEL' || !cur) { cur = document.createElement('div'); cur.className = 'fg'; groups.push(cur); }
+        cur.appendChild(k);
+      });
+      groups.forEach(function(g) {
+        const idx = groups.indexOf(g), pembuka = g.firstChild && g.firstChild.tagName !== 'LABEL';
+        if (g.querySelector('textarea, table, .pk-row, .pk-th-row, .pk-warn, .info-strip') || Array.prototype.some.call(g.querySelectorAll('[id$="_wrap"], [id$="_list"]'), function(x) { return x.style.display !== 'none'; }) || pembuka || (idx === groups.length - 1 && g.querySelector('small'))) g.classList.add('full');
+        form.appendChild(g);
+      });
+      form.setAttribute('data-grid', '1');
+      const pop = form.closest('.swal2-popup'); if (pop) pop.classList.add('swal-lebar');
+    }
+    function swalLebarCek() {
+      const hc = document.querySelector('.swal2-popup .swal2-html-container'); if (!hc) return;
+      const forms = hc.querySelectorAll('.kal-form:not([data-grid])');
+      for (let i = 0; i < forms.length; i++) swalSusunKolom(forms[i]);
+    }
+    (function() {
+      let raf = 0;
+      new MutationObserver(function() {
+        if (raf || !document.querySelector('.swal2-popup')) return;
+        raf = requestAnimationFrame(function() { raf = 0; try { swalLebarCek(); } catch (e) {} });
+      }).observe(document.body, { childList: true, subtree: true });
+    })();
 
     // ======================= v29: SLIDER HALAMAN LOGIN & MENU TAMPILAN APLIKASI =======================
     const LG_KEY = 'LTTQDS_LOGINUI';
@@ -7867,7 +7929,9 @@
 
     function setupSessionUI() {
       document.getElementById('loginScreen').style.display = 'none';
-      document.getElementById('appContainer').style.display = 'block';
+      const appC = document.getElementById('appContainer');
+      if (appC.style.display !== 'block') { appC.classList.remove('app-enter'); void appC.offsetWidth; appC.classList.add('app-enter'); }
+      appC.style.display = 'block';
 
       const avatarUrl = currentUser.foto && currentUser.foto !== ''
         ? currentUser.foto
@@ -7921,8 +7985,14 @@
 
       ['dashboard','absensi','santri','laporan','tracker','asatidz','kalender','ujian','banksoal','pembinaan','arsip','tampilan','cetak','users','logs','profil'].forEach(function(v) {
         const el = document.getElementById('view' + v.charAt(0).toUpperCase() + v.slice(1));
-        if (el) el.style.display = (v === vName) ? 'block' : 'none';
+        if (el) {
+          const tampil = (v === vName);
+          const sudahTampil = el.style.display === 'block';
+          el.style.display = tampil ? 'block' : 'none';
+          if (tampil && !sudahTampil) { el.classList.remove('view-enter'); void el.offsetWidth; el.classList.add('view-enter'); }
+        }
       });
+      const cp = document.querySelector('.content-pane'); if (cp) cp.scrollTop = 0;
 
       document.querySelectorAll('.nav-item').forEach(function(n) { n.classList.remove('active'); });
       const activeNav = document.querySelector('.nav-item[data-view="' + vName + '"]');
