@@ -875,6 +875,7 @@
 
 
     /* ===== v31 Pengelompokan Santri ===== */
+    .kl-bar + .info-strip, #klInfo { margin-top:16px; }
     .kl-bar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:10px; }
     .kl-bar label { font-size:12.5px; font-weight:600; }
     .kl-btn { width:auto !important; padding:0 16px; height:40px; font-size:13.5px; }
@@ -5511,9 +5512,9 @@
       klSt.groups.forEach(function(g, gi) {
         if (g.bagian !== lastB) { lastB = g.bagian; h += '<div class="kl-bagian"><i class="fa-solid fa-layer-group"></i> ' + escapeHtml(g.bagian || 'Tanpa bagian') + '</div>'; }
         h += '<div class="kl-card" data-gi="' + gi + '"><div class="kl-head">' +
-          '<div class="kl-h1"><input class="kl-in kl-nama" data-f="nama" maxlength="60" placeholder="Nama kelompok" value="' + escapeHtml(g.nama) + '">' +
+          '<div class="kl-h1"><select class="kl-in kl-nama" data-f="pengajar" title="Pengajar">' + pengOpt(g.pengajar) + '</select>' +
           '<span class="kl-cnt">' + g.santri.length + '</span></div>' +
-          '<div class="kl-hrow"><select class="kl-in" data-f="pengajar">' + pengOpt(g.pengajar) + '</select><input class="kl-in" data-f="tempat" maxlength="60" placeholder="Tempat" value="' + escapeHtml(g.tempat) + '"></div>' +
+          '<div class="kl-hrow"><input class="kl-in" data-f="nama" maxlength="60" placeholder="Kelas / nama kelompok" value="' + escapeHtml(g.nama) + '"><input class="kl-in" data-f="tempat" maxlength="60" placeholder="Tempat" value="' + escapeHtml(g.tempat) + '"></div>' +
           '<div class="kl-hrow"><input class="kl-in" data-f="bagian" list="klBagianList" maxlength="60" placeholder="Bagian (mis. Tahsin Dasar)" value="' + escapeHtml(g.bagian) + '"><input class="kl-in" data-f="tampil" maxlength="120" placeholder="Nama di PDF (opsional)" value="' + escapeHtml(g.tampil) + '"></div>' +
           '<div class="kl-tools"><button type="button" class="btn-action btn-edit" title="Naikkan kelompok" onclick="klGeserKelompok(' + gi + ',-1)"><i class="fa-solid fa-arrow-up"></i></button>' +
           '<button type="button" class="btn-action btn-edit" title="Turunkan kelompok" onclick="klGeserKelompok(' + gi + ',1)"><i class="fa-solid fa-arrow-down"></i></button>' +
@@ -5531,7 +5532,7 @@
       const tip = beda ? 'Di Presensi saat ini: ' + (klSt.klaim[klLc(s.nama)] ? klNamaUser(klSt.klaim[klLc(s.nama)]) : 'belum diklaim') : '';
       return '<div class="kl-row' + (klSel === s.nama ? ' sel' : '') + (s.hilang ? ' hilang' : '') + '" draggable="true" data-n="' + encodeURIComponent(s.nama) + '">' +
         '<span class="kl-grip" title="Geret, atau ketuk untuk memilih"><i class="fa-solid fa-grip-vertical"></i></span><span class="kl-no">' + (si + 1) + '</span>' +
-        '<span class="kl-nm">' + escapeHtml(s.nama) + (m ? ' <small>Kls ' + escapeHtml(formatKelas(m.kelas)) + '</small>' : (s.hilang ? ' <small>tidak ada di Data Santri</small>' : '')) + (beda ? ' <i class="fa-solid fa-circle kl-dot" title="' + escapeHtml(tip) + '"></i>' : '') + '</span>' +
+        '<span class="kl-nm">' + escapeHtml(s.nama) + (m ? ' ' + badgeKelasHTML(m.kelas) : (s.hilang ? ' <small>tidak ada di Data Santri</small>' : '')) + (beda ? ' <i class="fa-solid fa-circle kl-dot" title="' + escapeHtml(tip) + '"></i>' : '') + '</span>' +
         '<input class="kl-ket" data-ket="1" maxlength="60" placeholder="ket." value="' + escapeHtml(s.ket || '') + '">' +
         '<button type="button" class="kl-x" title="Keluarkan dari kelompok" data-x="1">&times;</button></div>';
     }
@@ -5544,7 +5545,7 @@
       $id('klPoolHead').innerHTML = '<i class="fa-solid fa-user-clock"></i> Belum dikelompokkan <span class="kl-cnt">' + sisa.length + '</span>';
       $id('klPoolList').innerHTML = (klSel && klSt.groups.some(function(g) { return g.santri.some(function(s) { return s.nama === klSel; }); }) ? '<button type="button" class="kl-here" onclick="klTaruh(-1)"><i class="fa-solid fa-arrow-down-to-bracket"></i> Kembalikan ke sini</button>' : '') +
         (tampil.length ? tampil.map(function(m) {
-          return '<div class="kl-row pool' + (klSel === m.nama ? ' sel' : '') + '" draggable="true" data-n="' + encodeURIComponent(m.nama) + '"><span class="kl-grip" title="Geret, atau ketuk untuk memilih"><i class="fa-solid fa-grip-vertical"></i></span><span class="kl-nm">' + escapeHtml(m.nama) + ' <small>Kls ' + escapeHtml(formatKelas(m.kelas)) + '</small></span></div>';
+          return '<div class="kl-row pool' + (klSel === m.nama ? ' sel' : '') + '" draggable="true" data-n="' + encodeURIComponent(m.nama) + '"><span class="kl-grip" title="Geret, atau ketuk untuk memilih"><i class="fa-solid fa-grip-vertical"></i></span><span class="kl-nm">' + escapeHtml(m.nama) + ' ' + badgeKelasHTML(m.kelas) + '</span></div>';
         }).join('') : '<div class="kl-kosong">' + (sisa.length ? 'Tidak ada yang cocok.' : 'Semua santri sudah masuk kelompok.') + '</div>');
     }
     function klPindah(nama, gi, idx) {
@@ -5568,7 +5569,7 @@
       const last = klSt.groups.length ? klSt.groups[klSt.groups.length - 1] : null;
       klSt.groups.push({ id: 'g' + Date.now().toString(36), bagian: last ? last.bagian : '', nama: '', pengajar: '', tampil: '', tempat: '', santri: [] });
       klSetDirty(true); klRender();
-      const cards = document.querySelectorAll('#klGroups .kl-card'); if (cards.length) { const c = cards[cards.length - 1]; c.scrollIntoView({ behavior: 'smooth', block: 'center' }); const inp = c.querySelector('.kl-nama'); if (inp) inp.focus(); }
+      const cards = document.querySelectorAll('#klGroups .kl-card'); if (cards.length) { const c = cards[cards.length - 1]; c.scrollIntoView({ behavior: 'smooth', block: 'center' }); const inp = c.querySelector('[data-f="nama"]'); if (inp) inp.focus(); }
     }
     function klGeserKelompok(gi, arah) {
       const j = gi + arah; if (!klSt || j < 0 || j >= klSt.groups.length) return;
@@ -5706,7 +5707,19 @@
       const n = doc.internal.getNumberOfPages();
       for (let p = 1; p <= n; p++) { doc.setPage(p); doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(120, 120, 120); doc.text('Halaman ' + p + ' dari ' + n, W / 2, H - 7, { align: 'center' }); }
       const aman = function(t) { return String(t).replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, ''); };
-      doc.save('Pengelompokan_Santri_' + aman(klSt.sesi.replace('Halaqoh ', '')) + '_' + aman(klSt.semester) + '.pdf');
+      klPratinjauPdf(doc, 'Pengelompokan_Santri_' + aman(klSt.sesi.replace('Halaqoh ', '')) + '_' + aman(klSt.semester) + '.pdf');
+    }
+    function klPratinjauPdf(doc, nama) {
+      const blob = doc.output('blob'), url = URL.createObjectURL(blob);
+      const tutup = function() { setTimeout(function() { URL.revokeObjectURL(url); }, 1000); };
+      Swal.fire({ title: 'Pratinjau Cetak', width: 920, showCancelButton: true, showDenyButton: true, confirmButtonText: '<i class="fa-solid fa-print"></i> Cetak', denyButtonText: '<i class="fa-solid fa-download"></i> Unduh PDF', cancelButtonText: 'Tutup', denyButtonColor: '#475569', reverseButtons: true,
+        html: '<iframe id="klPrevFrame" src="' + url + '" style="width:100%;height:68vh;border:1px solid #cbd5e1;border-radius:8px;background:#fff;"></iframe><div style="font-size:12px;margin-top:6px;"><a href="' + url + '" target="_blank" rel="noopener">Buka di tab baru</a> (jika pratinjau tidak tampil di perangkat ini)</div>',
+        preConfirm: function() {
+          try { const f = $id('klPrevFrame'); f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { window.open(url, '_blank'); }
+          return false;
+        },
+        preDeny: function() { const a = document.createElement('a'); a.href = url; a.download = nama; document.body.appendChild(a); a.click(); a.remove(); return false; }
+      }).then(tutup);
     }
     // ---- interaksi drag & drop / ketuk ----
     (function() {
