@@ -894,7 +894,7 @@
     .kl-pool-list { overflow-y:auto; flex:1; min-height:60px; border-radius:8px; }
     .kl-pool-list.over, .kl-drop.over { background:rgba(30,95,200,.09); outline:2px dashed var(--primary-mid); outline-offset:-2px; }
     .kl-groups { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:14px; align-items:start; }
-    .kl-bagian { grid-column:1 / -1; font-weight:800; font-size:15px; color:var(--primary-dark); padding:6px 2px 0; border-bottom:2px solid #d4a017; }
+    .kl-bagian { display:flex; justify-content:space-between; align-items:center; gap:8px; grid-column:1 / -1; font-weight:800; font-size:15px; color:var(--primary-dark); padding:6px 2px 0; border-bottom:2px solid #d4a017; }
     body.dark-mode .kl-bagian { color:#fff; }
     .kl-card { background:var(--card-bg); border:1px solid var(--border-color); border-radius:12px; overflow:hidden; box-shadow:var(--shadow-sm); }
     .kl-head { padding:10px; background:rgba(30,95,200,.06); display:flex; flex-direction:column; gap:6px; border-bottom:1px solid var(--border-color); }
@@ -902,6 +902,8 @@
     .kl-nama { flex:1; font-weight:700; }
     .kl-hrow { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
     .kl-cnt { background:var(--primary-mid); color:#fff; border-radius:20px; font-size:11.5px; padding:2px 9px; font-weight:700; }
+    .kl-hrf { color:#d4a017; margin-right:4px; }
+    .kl-bgtools { display:flex; gap:6px; }
     .kl-tools { display:flex; gap:6px; justify-content:flex-end; }
     .kl-drop { min-height:60px; padding:6px; display:flex; flex-direction:column; gap:3px; }
     .kl-row { display:flex; align-items:center; gap:6px; padding:6px 7px; border-radius:8px; border:1px solid var(--border-color); background:var(--card-bg); font-size:13px; cursor:grab; position:relative; user-select:none; -webkit-user-select:none; }
@@ -5478,6 +5480,26 @@
       klSt.groups.forEach(function(g) { const k = klLc(g.bagian); if (!peta[k]) { peta[k] = []; urut.push(k); } peta[k].push(g); });
       klSt.groups = [].concat.apply([], urut.map(function(k) { return peta[k]; }));
     }
+    function klBlokBagian() { // [{k, list:[g...]}] sesuai urutan sekarang
+      klRapikanBagian(); const out = [], pt = {};
+      klSt.groups.forEach(function(g) { const k = klLc(g.bagian); if (!pt[k]) { pt[k] = { k: k, nama: g.bagian, list: [] }; out.push(pt[k]); } pt[k].list.push(g); });
+      return out;
+    }
+    function klHuruf(nama) {
+      if (!nama || /^[A-Za-z]\.\s/.test(nama)) return '';
+      const b = klBlokBagian(); let n = 0;
+      for (let i = 0; i < b.length; i++) { if (b[i].k === klLc(nama)) return String.fromCharCode(65 + (n % 26)) + '. '; if (b[i].nama && !/^[A-Za-z]\.\s/.test(b[i].nama)) n++; }
+      return '';
+    }
+    function klGeserBagian(gi, arah) {
+      if (!klSt || !klSt.groups[gi]) return;
+      const blok = klBlokBagian(), k = klLc(klSt.groups[gi].bagian);
+      const i = blok.findIndex(function(b) { return b.k === k; }), j = i + arah;
+      if (i < 0 || j < 0 || j >= blok.length) return;
+      const t = blok[i]; blok[i] = blok[j]; blok[j] = t;
+      klSt.groups = [].concat.apply([], blok.map(function(b) { return b.list; }));
+      klSetDirty(true); klRenderGrup();
+    }
     function klStatus() {
       if (!klSt) return;
       const el = $id('klStatus'), info = $id('klInfo'); if (!el || !info) return;
@@ -5510,7 +5532,7 @@
       };
       let h = '', lastB = null;
       klSt.groups.forEach(function(g, gi) {
-        if (g.bagian !== lastB) { lastB = g.bagian; h += '<div class="kl-bagian"><i class="fa-solid fa-layer-group"></i> ' + escapeHtml(g.bagian || 'Tanpa bagian') + '</div>'; }
+        if (g.bagian !== lastB) { lastB = g.bagian; h += '<div class="kl-bagian"><span><i class="fa-solid fa-layer-group"></i> <b class="kl-hrf">' + klHuruf(g.bagian) + '</b>' + escapeHtml(g.bagian || 'Tanpa bagian') + '</span><span class="kl-bgtools"><button type="button" class="btn-action btn-edit" title="Naikkan bagian (jadi lebih awal di PDF)" onclick="klGeserBagian(' + gi + ',-1)"><i class="fa-solid fa-arrow-up"></i></button><button type="button" class="btn-action btn-edit" title="Turunkan bagian" onclick="klGeserBagian(' + gi + ',1)"><i class="fa-solid fa-arrow-down"></i></button></span></div>'; }
         h += '<div class="kl-card" data-gi="' + gi + '"><div class="kl-head">' +
           '<div class="kl-h1"><select class="kl-in kl-nama" data-f="pengajar" title="Pengajar">' + pengOpt(g.pengajar) + '</select>' +
           '<span class="kl-cnt">' + g.santri.length + '</span></div>' +
@@ -5650,10 +5672,10 @@
         let y = 9, logoW = 0;
         if (KOP.logo) { try { const ip = doc.getImageProperties(KOP.logo); const lh = 22; logoW = lh * ip.width / ip.height; doc.addImage(KOP.logo, 'PNG', M, y, logoW, lh); } catch (e) { logoW = 0; } }
         const cx = (W + (logoW ? logoW + 2 : 0)) / 2;
-        doc.setTextColor(70, 45, 25); doc.setFont('times', 'bold'); doc.setFontSize(11); doc.text(klAscii(kop.baris1), cx, y + 4, { align: 'center' });
-        doc.setTextColor(0, 0, 0); doc.setFont('helvetica', 'bold'); doc.setFontSize(15);
+        doc.setTextColor(70, 45, 25); doc.setFont('times', 'bold'); doc.setFontSize(12); doc.text(klAscii(kop.baris1), cx, y + 5, { align: 'center' });
+        doc.setTextColor(0, 0, 0); doc.setFont('helvetica', 'bold'); doc.setFontSize(17);
         const l2 = doc.splitTextToSize(klAscii(kop.baris2), W - 2 * M - (logoW ? logoW + 4 : 0) - 8);
-        let yy = y + 10.5; l2.forEach(function(t) { doc.text(t, cx, yy, { align: 'center' }); yy += 6; });
+        let yy = y + 12.5; l2.forEach(function(t) { doc.text(t, cx, yy, { align: 'center' }); yy += 6; });
         doc.setTextColor(70, 45, 25); doc.setFont('times', 'normal'); doc.setFontSize(8.5);
         doc.text(klAscii(kop.alamat), cx, Math.max(yy + 0.5, y + 24), { align: 'center', maxWidth: W - 2 * M });
         const ly = Math.max(yy + 3.5, y + 27.5);
@@ -5664,7 +5686,8 @@
       pastikanKop();
       let y = kopBawah + 8;
       doc.setFont('times', 'bold'); doc.setFontSize(12); doc.text("KELAS AL-QUR'AN " + klJudulSemester(klSt.semester), W / 2, y, { align: 'center' });
-      doc.setFontSize(10.5); doc.text(klAscii(klSt.sesi.toUpperCase()), W / 2, y + 5.5, { align: 'center' });
+      doc.setFontSize(10.5); const sesiT = klAscii(klSt.sesi.toUpperCase()); doc.text(sesiT, W / 2, y + 5.5, { align: 'center' });
+      const sw = doc.getTextWidth(sesiT); doc.setLineWidth(0.3); doc.setDrawColor(0, 0, 0); doc.line(W / 2 - sw / 2, y + 6.4, W / 2 + sw / 2, y + 6.4);
       y += 12;
       const bagian = [], peta = {};
       klSt.groups.forEach(function(g, i) { if (!g.santri.length && !g.nama && !g.pengajar) return; const k = klLc(g.bagian); if (!peta[k]) { peta[k] = { nama: g.bagian, list: [] }; bagian.push(peta[k]); } peta[k].list.push({ g: g, no: i + 1 }); });
@@ -5672,8 +5695,8 @@
       bagian.forEach(function(b) {
         let judul = '';
         if (b.nama) { judul = /^[A-Za-z]\.\s/.test(b.nama) ? b.nama : String.fromCharCode(65 + (huruf++ % 26)) + '. ' + b.nama; }
-        for (let c = 0; c < b.list.length; c += 3) {
-          const chunk = b.list.slice(c, c + 3), n = chunk.length;
+        for (let c = 0; c < b.list.length; c += 2) {
+          const chunk = b.list.slice(c, c + 2), n = chunk.length;
           const maks = Math.max.apply(null, chunk.map(function(x) { return x.g.santri.length; }).concat([1]));
           if (y + (judul ? 9 : 0) + 7 * 3 + 12 > H - 16) { doc.addPage(); pastikanKop(); y = kopBawah + 8; }
           if (judul && c === 0) { doc.setFont('times', 'bold'); doc.setFontSize(11.5); doc.setTextColor(0, 0, 0); doc.text(klAscii(judul), M, y); y += 3; }
@@ -5704,8 +5727,6 @@
         doc.setFont('times', 'bold'); doc.setFontSize(10.5); doc.text('Catatan :', M, y);
         doc.setFont('times', 'normal'); const ls = doc.splitTextToSize(klAscii(kop.catatan), W - 2 * M); doc.text(ls, M, y + 5);
       }
-      const n = doc.internal.getNumberOfPages();
-      for (let p = 1; p <= n; p++) { doc.setPage(p); doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(120, 120, 120); doc.text('Halaman ' + p + ' dari ' + n, W / 2, H - 7, { align: 'center' }); }
       const aman = function(t) { return String(t).replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, ''); };
       klPratinjauPdf(doc, 'Pengelompokan_Santri_' + aman(klSt.sesi.replace('Halaqoh ', '')) + '_' + aman(klSt.semester) + '.pdf');
     }
