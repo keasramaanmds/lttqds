@@ -1647,8 +1647,9 @@
     .lg-right { flex: 0.9; display: flex; align-items: center; justify-content: center; padding: 44px 40px; background: #ffffff; }
     .lg-form { width: 100%; max-width: 400px; text-align: center; }
     .lg-logo { width: 92px; height: 92px; border-radius: 20px; background: #ffffff; margin: 0 auto 12px; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 22px rgba(11,45,110,0.18); border: 1px solid rgba(11,45,110,0.08); }
-    .lg-logo { position: relative; overflow: hidden; width: 104px; height: 104px; cursor: pointer; }
-    .lg-logo .lttq-logo-img { width: 70px; height: 79px; }
+    .lg-logo { position: relative; overflow: hidden; width: 156px; height: 156px; border-radius: 28px; cursor: pointer; }
+    .lg-logo .lttq-logo-img { width: 104px; height: 117px; }
+    @media (max-width: 480px) { .lg-logo { width: 132px; height: 132px; } .lg-logo .lttq-logo-img { width: 88px; height: 99px; } }
     .lg-logo video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #fff; opacity: 0; transition: opacity .25s; pointer-events: none; }
     .lg-logo video.on { opacity: 1; }
     .lg-title { color: var(--primary-dark); font-size: 21px; font-weight: 700; margin: 0 0 2px; }
@@ -5346,11 +5347,10 @@
     function lgLogoPutar() {
       const v = document.getElementById('lgLogoVid'); if (!v || !v.getAttribute('src')) return;
       try {
-        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-        v.muted = true; v.defaultMuted = true; v.setAttribute('webkit-playsinline', ''); v.currentTime = 0;
+        v.muted = true; v.defaultMuted = true; v.setAttribute('webkit-playsinline', '');
+        if (v.readyState >= 1) { try { v.currentTime = 0; } catch (e) {} }
         const p = v.play();
-        if (p && p.then) p.then(function() { lgLogoSudah = true; v.classList.add('on'); }).catch(function() { v.classList.remove('on'); });
-        else { lgLogoSudah = true; v.classList.add('on'); }
+        if (p && p.catch) p.catch(function() { v.classList.remove('on'); });
       } catch (e) {}
     }
     (function() {
@@ -5360,13 +5360,20 @@
         for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
         v.src = URL.createObjectURL(new Blob([arr], { type: 'video/mp4' }));
       } catch (e) { v.src = 'data:video/mp4;base64,' + sc.textContent.trim(); }
+      v.addEventListener('playing', function() { lgLogoSudah = true; v.classList.add('on'); });
       v.addEventListener('error', function() { v.classList.remove('on'); });
+      let jeda = null; // berhenti ~2,5 detik di logo utuh, lalu ulang
+      v.addEventListener('ended', function() { clearTimeout(jeda); jeda = setTimeout(lgLogoPutar, 2500); });
+      v.addEventListener('play', function() { clearTimeout(jeda); });
       box.addEventListener('click', lgLogoPutar);
-      // bila putar otomatis diblokir (mis. mode hemat daya iPhone), mulai pada sentuhan pertama
-      const pertama = function() { if (!lgLogoSudah) lgLogoPutar(); ['touchstart', 'pointerdown', 'keydown'].forEach(function(t) { document.removeEventListener(t, pertama, true); }); };
-      ['touchstart', 'pointerdown', 'keydown'].forEach(function(t) { document.addEventListener(t, pertama, true); });
-      v.load(); lgLogoPutar();
-      v.addEventListener('canplay', function once() { v.removeEventListener('canplay', once); if (!lgLogoSudah) lgLogoPutar(); });
+      // bila putar otomatis ditolak browser, coba lagi pada interaksi pertama apa pun di halaman
+      const EV = ['pointerdown', 'mousemove', 'touchstart', 'keydown', 'scroll', 'click'];
+      const pertama = function() { if (lgLogoSudah) { EV.forEach(function(t) { document.removeEventListener(t, pertama, true); }); return; } lgLogoPutar(); };
+      EV.forEach(function(t) { document.addEventListener(t, pertama, true); });
+      v.addEventListener('canplay', function() { if (!lgLogoSudah) lgLogoPutar(); });
+      document.addEventListener('visibilitychange', function() { if (!lgLogoSudah && document.visibilityState === 'visible') lgLogoPutar(); });
+      window.addEventListener('load', function() { if (!lgLogoSudah) lgLogoPutar(); });
+      lgLogoPutar();
     })();
     function lgApply(t) {
       if (!t) return;
