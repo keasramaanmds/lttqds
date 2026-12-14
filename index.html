@@ -1635,6 +1635,7 @@
     .lg-bar { width: 48px; height: 5px; border-radius: 5px; background: var(--accent-gold); margin-bottom: 16px; }
     .lg-head { font-size: clamp(30px, 3.4vw, 54px); line-height: 1.2; font-weight: 700; color: #ffffff; margin: 0; }
     .lg-head span { display: block; }
+    .lg-head span:empty { display: none; }
     .lg-head .gold { color: var(--accent-gold); }
     .lg-desk { font-size: clamp(13.5px, 1.1vw, 16px); color: #dbe7fb; margin: 14px 0 26px; max-width: 520px; line-height: 1.65; }
     .lg-feats { display: flex; gap: 16px; border-top: 1px solid rgba(255,255,255,0.25); padding-top: 16px; flex-wrap: wrap; }
@@ -2395,8 +2396,8 @@
           <div class="app-card">
             <div class="card-title"><span><i class="fa-solid fa-pen-fancy" style="color: var(--primary-mid); margin-right: 6px;"></i>Teks &amp; Kecepatan Geser</span></div>
             <div class="tmp-form">
-              <div><label style="font-size:12.5px;font-weight:600;">Judul baris 1</label><input type="text" id="tmpJ1" class="form-input" maxlength="40"></div>
-              <div><label style="font-size:12.5px;font-weight:600;">Judul baris 2</label><input type="text" id="tmpJ2" class="form-input" maxlength="40"></div>
+              <div><label style="font-size:12.5px;font-weight:600;">Judul baris 1 (opsional)</label><input type="text" id="tmpJ1" class="form-input" maxlength="40" placeholder="Kosongkan untuk menghilangkan"></div>
+              <div><label style="font-size:12.5px;font-weight:600;">Judul baris 2 (opsional)</label><input type="text" id="tmpJ2" class="form-input" maxlength="40" placeholder="Kosongkan untuk menghilangkan"></div>
               <div><label style="font-size:12.5px;font-weight:600;">Judul baris 3 (warna emas)</label><input type="text" id="tmpJ3" class="form-input" maxlength="40"></div>
               <div><label style="font-size:12.5px;font-weight:600;">Geser otomatis tiap (detik, 3–20)</label><input type="number" id="tmpIv" class="form-input" min="3" max="20" step="1"></div>
               <div class="full"><label style="font-size:12.5px;font-weight:600;">Kalimat di bawah judul</label><textarea id="tmpDesk" class="form-input" rows="3" maxlength="220" style="height:auto;padding-top:10px;"></textarea></div>
@@ -5340,7 +5341,9 @@
     function lgApply(t) {
       if (!t) return;
       const set = function(id, v) { const el = document.getElementById(id); if (el && v) el.textContent = v; };
-      set('lgJ1', t.judul1); set('lgJ2', t.judul2); set('lgJ3', t.judul3); set('lgDesk', t.deskripsi);
+      if (t.judul1 !== undefined) document.getElementById('lgJ1').textContent = t.judul1 || '';
+      if (t.judul2 !== undefined) document.getElementById('lgJ2').textContent = t.judul2 || '';
+       set('lgJ3', t.judul3); set('lgDesk', t.deskripsi);
       LgSlider.interval = (t.interval >= 3 && t.interval <= 20) ? t.interval : 5;
       const ids = Array.isArray(t.gambar) ? t.gambar : [];
       const sig = ids.join(',');
@@ -5816,14 +5819,19 @@
       gasCall('getPengaturanTampilan', [currentUser], function(d) { tmpStore.data = d; tmpRender(true); },
         function(e) { const g = $id('tmpGrid'); if (g) g.innerHTML = '<div class="tmp-kosong" style="color:#ef4444;">' + escapeHtml((e && e.message) || 'Gagal memuat') + '</div>'; });
     }
-    function tmpTerapkan(d) { tmpStore.data = d; lgSimpanLokal(d); lgApply(d); tmpRender(false); }
+    function tmpTerapkan(d) {
+      if (tmpStore.kotor && tmpStore.data) { // pertahankan urutan lokal yang belum disimpan
+        const lokal = tmpStore.data.gambar.filter(function(id) { return d.gambar.indexOf(id) !== -1; });
+        d.gambar = lokal.concat(d.gambar.filter(function(id) { return lokal.indexOf(id) === -1; }));
+      }
+      tmpStore.data = d; lgSimpanLokal(d); lgApply(d); tmpRender(false); }
     function tmpRender(isiForm) {
       const d = tmpStore.data; if (!d) return;
       if (isiForm) {
         $id('tmpJ1').value = d.judul1; $id('tmpJ2').value = d.judul2; $id('tmpJ3').value = d.judul3;
         $id('tmpDesk').value = d.deskripsi; $id('tmpIv').value = d.interval;
       }
-      $id('tmpCount').textContent = d.gambar.length + ' / ' + d.maksGambar + ' gambar';
+      $id('tmpCount').textContent = d.gambar.length + ' / ' + d.maksGambar + ' gambar' + (tmpStore.kotor ? ' · urutan belum disimpan, klik Simpan' : '');
       $id('btnTmpTambah').disabled = d.gambar.length >= d.maksGambar;
       const g = $id('tmpGrid');
       if (!d.gambar.length) { g.innerHTML = '<div class="tmp-kosong" style="grid-column:1/-1;"><i class="fa-solid fa-image"></i> Belum ada gambar. Halaman login memakai latar motif bawaan.</div>'; return; }
@@ -5849,13 +5857,10 @@
       return Object.assign({ judul1: d.judul1, judul2: d.judul2, judul3: d.judul3, deskripsi: d.deskripsi, interval: d.interval, urutan: d.gambar.slice() }, extra || {});
     }
     function tmpGeser(i, arah) {
-      const d = tmpStore.data; if (!d || tmpStore.busy) return;
+      const d = tmpStore.data; if (!d) return;
       const j = i + arah; if (j < 0 || j >= d.gambar.length) return;
-      const urut = d.gambar.slice(); const t = urut[i]; urut[i] = urut[j]; urut[j] = t;
-      tmpStore.busy = true; showLoading('Menyimpan urutan...');
-      gasCall('simpanTampilanLogin', [currentUser, tmpDataKirim({ urutan: urut })],
-        function(r) { tmpStore.busy = false; hideLoading(); tmpTerapkan(r); },
-        function(e) { tmpStore.busy = false; hideLoading(); Swal.fire('Gagal', (e && e.message) || 'Gagal menyimpan urutan.', 'error'); });
+      const t = d.gambar[i]; d.gambar[i] = d.gambar[j]; d.gambar[j] = t;
+      tmpStore.kotor = true; tmpRender(false);   // hanya di layar; disimpan saat klik Simpan
     }
     function tmpHapus(i) {
       const d = tmpStore.data; if (!d || tmpStore.busy) return;
@@ -5875,7 +5880,7 @@
       if (!(iv >= 3 && iv <= 20)) { Swal.fire('Periksa lagi', 'Kecepatan geser harus antara 3 dan 20 detik.', 'warning'); return; }
       tmpStore.busy = true; showLoading('Menyimpan...');
       gasCall('simpanTampilanLogin', [currentUser, { judul1: $id('tmpJ1').value, judul2: $id('tmpJ2').value, judul3: $id('tmpJ3').value, deskripsi: $id('tmpDesk').value, interval: iv, urutan: d.gambar.slice() }],
-        function(r) { tmpStore.busy = false; hideLoading(); tmpTerapkan(r); tmpRender(true); Swal.fire({ icon: 'success', title: 'Tersimpan', text: 'Tampilan halaman login diperbarui.', timer: 1600, showConfirmButton: false }); },
+        function(r) { tmpStore.busy = false; tmpStore.kotor = false; hideLoading(); tmpTerapkan(r); tmpRender(true); Swal.fire({ icon: 'success', title: 'Tersimpan', text: 'Tampilan halaman login diperbarui.', timer: 1600, showConfirmButton: false }); },
         function(e) { tmpStore.busy = false; hideLoading(); Swal.fire('Gagal', (e && e.message) || 'Gagal menyimpan.', 'error'); });
     }
     function tmpIsiBawaan() {
