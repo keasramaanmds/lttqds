@@ -917,6 +917,11 @@
     .kl-grip { color:#94a3b8; font-size:12px; } .kl-no { min-width:18px; color:#64748b; font-size:12px; text-align:right; }
     .kl-nm { flex:1; min-width:0; overflow-wrap:anywhere; } .kl-nm small { color:#64748b; font-size:11px; margin-left:4px; }
     .kl-dot { color:#f59e0b; font-size:7px; vertical-align:middle; }
+
+    .kl-kat { border:none; border-radius:20px; font-size:10.5px; font-weight:700; padding:3px 9px; cursor:pointer; white-space:nowrap; font-family:inherit; }
+    .kl-kat.tsn { background:#dbeafe; color:#1e40af; } .kl-kat.tfz { background:#fef3c7; color:#92400e; } .kl-kat.kos { background:#e2e8f0; color:#475569; }
+    .kl-kat.ro { cursor:default; font-size:10px; padding:2px 7px; }
+    body.dark-mode .kl-kat.tsn { background:#1e3a8a; color:#dbeafe; } body.dark-mode .kl-kat.tfz { background:#78350f; color:#fef3c7; } body.dark-mode .kl-kat.kos { background:#334155; color:#e2e8f0; }
     .kl-ket { width:64px; border:1px solid var(--border-color); border-radius:6px; padding:3px 5px; font-size:11.5px; background:transparent; color:inherit; }
     .kl-x { border:none; background:transparent; color:#ef4444; font-size:18px; line-height:1; cursor:pointer; padding:0 4px; }
     .kl-kosong { color:#94a3b8; font-size:12.5px; text-align:center; padding:14px 6px; } .kl-kosong.kl-besar { grid-column:1 / -1; padding:40px 10px; }
@@ -5497,7 +5502,7 @@
               if (!src.tersimpan) { Swal.fire('Belum tersimpan', 'Semester itu belum punya susunan tersimpan untuk sesi ini.', 'info'); return; }
               const sudah = klSt.groups.some(function(g) { return g.santri.length; });
               const lakukan = function() {
-                klSt.groups = src.groups.map(function(g, i) { return { id: 'g' + Date.now().toString(36) + i, bagian: g.bagian, nama: g.nama, pengajar: g.pengajar, tampil: g.tampil, tempat: g.tempat, santri: g.santri.filter(function(s) { return !s.hilang; }).map(function(s) { return { nama: s.nama, ket: s.ket || '' }; }) }; });
+                klSt.groups = src.groups.map(function(g, i) { return { id: 'g' + Date.now().toString(36) + i, bagian: g.bagian, nama: g.nama, pengajar: g.pengajar, tampil: g.tampil, tempat: g.tempat, santri: g.santri.filter(function(s) { return !s.hilang; }).map(function(s) { return { nama: s.nama, ket: s.ket || '', kat: klKatNorm(s.kat) || klKatMaster(s.nama) }; }) }; });
                 klSt.tersimpan = false; klSt.draf = false; klSel = ''; klSetDirty(true); klRender();
                 toast('Disalin dari ' + r.value + '. Atur lalu Simpan.', 'success');
               };
@@ -5515,6 +5520,10 @@
       let n = 0;
       klSt.groups.forEach(function(g) { if (!g.pengajar) return; g.santri.forEach(function(s) { if (klLc(klSt.klaim[klLc(s.nama)]) !== klLc(g.pengajar)) n++; }); });
       return n;
+    }
+    function klBedaKat() { // santri yang kategorinya di susunan (Subuh) berbeda dengan Data Santri
+      if (!klSt || klSt.sesi !== SESI_SUBUH) return 0;
+      let n = 0; klSt.groups.forEach(function(g) { g.santri.forEach(function(s) { const k = klKatNorm(s.kat); if (k && k !== klKatMaster(s.nama)) n++; }); }); return n;
     }
     function klRapikanBagian() { // kelompok sebidang berdampingan, urutan bagian sesuai kemunculan pertama
       const urut = [], peta = {};
@@ -5544,7 +5553,7 @@
     function klStatus() {
       if (!klSt) return;
       const el = $id('klStatus'), info = $id('klInfo'); if (!el || !info) return;
-      const beda = klBeda();
+      const beda = klBeda() + klBedaKat();
       el.innerHTML = klSt.dirty ? '<span class="kl-badge warn"><i class="fa-solid fa-pen"></i> Belum disimpan</span>' : (klSt.tersimpan ? '<span class="kl-badge ok"><i class="fa-solid fa-check"></i> Tersimpan</span>' : '<span class="kl-badge info"><i class="fa-solid fa-wand-magic-sparkles"></i> Susunan awal</span>');
       let h = '';
       if (klSt.draf && !klSt.dirty) h += '<i class="fa-solid fa-circle-info"></i> Susunan awal dibentuk dari klaim santri di Presensi saat ini (satu kelompok per ustadz). Beri nama kelompok dan tempat, geret santri sesuai hasil rapat, lalu klik <b>Simpan</b>. ';
@@ -5589,6 +5598,13 @@
       $id('klGroups').innerHTML = h;
       klStatus();
     }
+    function klKatNorm(v) { const t = klLc(v); return t === 'tahsin' ? 'Tahsin' : (t === 'tahfiz' || t === 'tahfidz') ? 'Tahfiz' : ''; }
+    function klKatMaster(nama) { const m = klSt.master.find(function(x) { return klLc(x.nama) === klLc(nama); }); return m ? klKatNorm(m.kategori) : ''; }
+    function klKatBadge(kat, interaktif) {
+      const k = klKatNorm(kat), lbl = k === 'Tahsin' ? 'Tahsin' : k === 'Tahfiz' ? 'Tahfidz' : 'Tentukan';
+      const cls = 'kl-kat ' + (k === 'Tahsin' ? 'tsn' : k === 'Tahfiz' ? 'tfz' : 'kos');
+      return interaktif ? '<button type="button" class="' + cls + '" data-kat="1" title="Ketuk untuk mengganti Tahsin / Tahfidz">' + lbl + '</button>' : '<span class="' + cls + ' ro">' + lbl + '</span>';
+    }
     function klBarisHTML(s, si, g) {
       const m = klSt.master.find(function(x) { return klLc(x.nama) === klLc(s.nama); });
       const beda = g.pengajar && klLc(klSt.klaim[klLc(s.nama)]) !== klLc(g.pengajar);
@@ -5596,7 +5612,7 @@
       return '<div class="kl-row' + (klSel === s.nama ? ' sel' : '') + (s.hilang ? ' hilang' : '') + '" draggable="true" data-n="' + encodeURIComponent(s.nama) + '">' +
         '<span class="kl-grip" title="Geret, atau ketuk untuk memilih"><i class="fa-solid fa-grip-vertical"></i></span><span class="kl-no">' + (si + 1) + '</span>' +
         '<span class="kl-nm">' + escapeHtml(s.nama) + (m ? ' ' + badgeKelasHTML(m.kelas) : (s.hilang ? ' <small>tidak ada di Data Santri</small>' : '')) + (beda ? ' <i class="fa-solid fa-circle kl-dot" title="' + escapeHtml(tip) + '"></i>' : '') + '</span>' +
-        '<input class="kl-ket" data-ket="1" maxlength="60" placeholder="ket." value="' + escapeHtml(s.ket || '') + '">' +
+        klKatBadge(s.kat, !s.hilang) + '<input class="kl-ket" data-ket="1" maxlength="60" placeholder="ket." value="' + escapeHtml(s.ket || '') + '">' +
         '<button type="button" class="kl-x" title="Keluarkan dari kelompok" data-x="1">&times;</button></div>';
     }
     function klPoolGambar() {
@@ -5608,14 +5624,14 @@
       $id('klPoolHead').innerHTML = '<i class="fa-solid fa-user-clock"></i> Belum dikelompokkan <span class="kl-cnt">' + sisa.length + '</span>';
       $id('klPoolList').innerHTML = (klSel && klSt.groups.some(function(g) { return g.santri.some(function(s) { return s.nama === klSel; }); }) ? '<button type="button" class="kl-here" onclick="klTaruh(-1)"><i class="fa-solid fa-arrow-down-to-bracket"></i> Kembalikan ke sini</button>' : '') +
         (tampil.length ? tampil.map(function(m) {
-          return '<div class="kl-row pool' + (klSel === m.nama ? ' sel' : '') + '" draggable="true" data-n="' + encodeURIComponent(m.nama) + '"><span class="kl-grip" title="Geret, atau ketuk untuk memilih"><i class="fa-solid fa-grip-vertical"></i></span><span class="kl-nm">' + escapeHtml(m.nama) + ' ' + badgeKelasHTML(m.kelas) + '</span></div>';
+          return '<div class="kl-row pool' + (klSel === m.nama ? ' sel' : '') + '" draggable="true" data-n="' + encodeURIComponent(m.nama) + '"><span class="kl-grip" title="Geret, atau ketuk untuk memilih"><i class="fa-solid fa-grip-vertical"></i></span><span class="kl-nm">' + escapeHtml(m.nama) + ' ' + badgeKelasHTML(m.kelas) + '</span>' + klKatBadge(m.kategori, false) + '</div>';
         }).join('') : '<div class="kl-kosong">' + (sisa.length ? 'Tidak ada yang cocok.' : 'Semua santri sudah masuk kelompok.') + '</div>');
     }
     function klPindah(nama, gi, idx) {
       if (!klSt) return;
       let ambil = null, dari = -1, di = -1;
       klSt.groups.forEach(function(g, k) { const i = g.santri.findIndex(function(s) { return s.nama === nama; }); if (i >= 0) { ambil = g.santri.splice(i, 1)[0]; dari = k; di = i; } });
-      if (!ambil) { const m = klSt.master.find(function(x) { return x.nama === nama; }); if (!m) return; ambil = { nama: m.nama, ket: '' }; }
+      if (!ambil) { const m = klSt.master.find(function(x) { return x.nama === nama; }); if (!m) return; ambil = { nama: m.nama, ket: '', kat: klKatNorm(m.kategori) }; }
       if (gi >= 0 && klSt.groups[gi]) {
         const g = klSt.groups[gi];
         if (idx === undefined || idx === null || idx > g.santri.length) idx = g.santri.length;
@@ -5658,7 +5674,7 @@
     }
     function klPayload() {
       return { semester: klSt.semester, sesi: klSt.sesi, kop: klSt.kop,
-        groups: klSt.groups.map(function(g) { return { id: g.id, bagian: g.bagian, nama: g.nama, pengajar: g.pengajar, tampil: g.tampil, tempat: g.tempat, santri: g.santri.filter(function(s) { return !s.hilang; }).map(function(s) { return { nama: s.nama, ket: s.ket || '' }; }) }; }) };
+        groups: klSt.groups.map(function(g) { return { id: g.id, bagian: g.bagian, nama: g.nama, pengajar: g.pengajar, tampil: g.tampil, tempat: g.tempat, santri: g.santri.filter(function(s) { return !s.hilang; }).map(function(s) { return { nama: s.nama, ket: s.ket || '', kat: klKatNorm(s.kat) }; }) }; }) };
     }
     function klSimpan() {
       if (!klSt) return;
@@ -5670,9 +5686,9 @@
     }
     function klTerapkan() {
       if (!klSt || klSt.dirty || !klSt.tersimpan) return;
-      const beda = klBeda();
+      const beda = klBeda(), bk = klBedaKat();
       Swal.fire({ title: 'Terapkan ke Presensi?', icon: 'question', showCancelButton: true, confirmButtonText: 'Ya, Terapkan', cancelButtonText: 'Batal',
-        html: 'Klaim santri sesi <b>' + escapeHtml(klSt.sesi.replace('Halaqoh ', '')) + '</b> di Presensi dipindahkan ke ustadz sesuai susunan ini (' + beda + ' santri berubah).<br><br><small>Riwayat absensi lama tidak berubah. Santri yang tidak masuk kelompok atau kelompoknya belum punya ustadz tidak diubah.</small>' })
+        html: 'Klaim santri sesi <b>' + escapeHtml(klSt.sesi.replace('Halaqoh ', '')) + '</b> di Presensi dipindahkan ke ustadz sesuai susunan ini (' + beda + ' santri berubah).' + (bk ? '<br><b>' + bk + ' santri</b> berganti kategori Tahsin/Tahfidz di Data Santri (tercatat di riwayat kategori).' : '') + '<br><br><small>Riwayat absensi lama tidak berubah. Santri yang tidak masuk kelompok atau kelompoknya belum punya ustadz tidak diubah.</small>' })
         .then(function(r) {
           if (!r.isConfirmed) return;
           showLoading('Menerapkan ke Presensi...');
@@ -5681,7 +5697,7 @@
               hideLoading();
               const keep = klSt; swrClear(); daftarHadirCache = []; fetchBootstrap();
               klMuat(keep.sesi, keep.semester, function() {
-                Swal.fire({ icon: 'success', title: 'Presensi diperbarui', html: res.dipindah + ' klaim dipindah, ' + res.ditambah + ' klaim baru ditambah, ' + res.tetap + ' sudah sesuai.' + (res.tanpaPengajar ? '<br><small>' + res.tanpaPengajar + ' santri dilewati karena kelompoknya belum punya ustadz.</small>' : '') });
+                Swal.fire({ icon: 'success', title: 'Presensi diperbarui', html: res.dipindah + ' klaim dipindah, ' + res.ditambah + ' klaim baru ditambah, ' + res.tetap + ' sudah sesuai.' + (res.kategoriDiubah ? '<br>' + res.kategoriDiubah + ' santri berganti kategori.' : '') + (res.tanpaPengajar ? '<br><small>' + res.tanpaPengajar + ' santri dilewati karena kelompoknya belum punya ustadz.</small>' : '') });
               });
             },
             function(e) { hideLoading(); Swal.fire('Gagal', (e && e.message) || 'Terjadi kesalahan.', 'error'); });
@@ -5823,6 +5839,13 @@
       });
       document.addEventListener('click', function(e) {
         const v = klTemukan(e.target, '#viewKelompok'); if (!v) return;
+        const kt = klTemukan(e.target, '.kl-kat[data-kat]');
+        if (kt) {
+          const row = klTemukan(kt, '.kl-row'), card = klTemukan(kt, '.kl-card'); const g = card && klSt.groups[parseInt(card.getAttribute('data-gi'), 10)];
+          const s = g && g.santri.find(function(z) { return z.nama === decodeURIComponent(row.getAttribute('data-n')); });
+          if (s) { s.kat = klKatNorm(s.kat) === 'Tahsin' ? 'Tahfiz' : 'Tahsin'; klSetDirty(true); klRenderGrup(); }
+          return;
+        }
         const x = klTemukan(e.target, '.kl-x');
         if (x) { const row = klTemukan(x, '.kl-row'); klPindah(decodeURIComponent(row.getAttribute('data-n')), -1); return; }
         if (klTemukan(e.target, '.kl-ket') || klTemukan(e.target, '.kl-in') || klTemukan(e.target, '.kl-here')) return;
